@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Animator vs Animation - Special Edition (Mobile)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f0f1a;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #eee;
+      touch-action: none;
+    }
+
+    #header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 100;
+      border-bottom: 1px solid #0f3460;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+
+    #header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 60%;
+    }
+
+    #header .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: #0f3460;
+      color: #e94560;
+      border: 1px solid #e94560;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      background: #e94560;
+      color: #fff;
+    }
+
+    #game-container {
+      position: absolute;
+      top: 48px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      overflow: hidden;
+    }
+
+    ruffle-player, #player {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* Force the player to scale properly */
+    ruffle-player {
+      --ruffle-width: 100%;
+      --ruffle-height: 100%;
+    }
+
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f1a;
+      z-index: 50;
+      transition: opacity 0.4s ease;
+    }
+
+    #loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #0f3460;
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #loading p {
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    #info {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 15, 26, 0.92);
+      padding: 8px 12px;
+      font-size: 11px;
+      text-align: center;
+      color: #888;
+      z-index: 90;
+      border-top: 1px solid #0f3460;
+      backdrop-filter: blur(8px);
+    }
+
+    #info strong {
+      color: #e94560;
+    }
+
+    /* Landscape adjustments */
+    @media (orientation: landscape) and (max-height: 500px) {
+      #header {
+        height: 36px;
+      }
+      #header h1 {
+        font-size: 12px;
+      }
+      #game-container {
+        top: 36px;
+      }
+      #info {
+        display: none;
+      }
+    }
+
+    /* Very small screens */
+    @media (max-width: 360px) {
+      #header h1 {
+        font-size: 12px;
+      }
+      button {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <h1>Animator vs Animation SE</h1>
+    <div class="controls">
+      <button id="btn-fullscreen" title="Tela cheia">⛶ Full</button>
+      <button id="btn-reload" title="Reiniciar">↻</button>
+    </div>
+  </div>
+
+  <div id="game-container">
+    <div id="loading">
+      <div class="spinner"></div>
+      <p>Carregando jogo com Ruffle...</p>
+      <p style="margin-top:8px;font-size:12px;opacity:0.7">Pode demorar um pouco na primeira vez</p>
+    </div>
+  </div>
+
+  <div id="info">
+    <strong>Dica:</strong> Use o mouse/toque como cursor. No celular, toque e arraste para controlar.
+    Melhor em modo paisagem (horizontal).
+  </div>
+
+  <!-- Ruffle from official CDN (auto-updates) -->
+  <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+  <script>
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      autoplay: "on",
+      unmuteOverlay: "hidden",
+      splashScreen: false,
+      warnOnUnsupportedContent: false,
+      letterbox: "on",
+      scale: "showAll",
+      forceScale: true,
+      forceAlign: true,
+      backgroundColor: "#000000",
+      // Better for mobile
+      preferredRenderer: "webgl"
+    };
+
+    const container = document.getElementById("game-container");
+    const loading = document.getElementById("loading");
+    let player = null;
+
+    async function loadGame() {
+      try {
+        const ruffle = window.RufflePlayer.newest();
+        player = ruffle.createPlayer();
+        
+        // Make it fill the container responsively
+        player.style.width = "100%";
+        player.style.height = "100%";
+        player.style.maxWidth = "100%";
+        player.style.maxHeight = "100%";
+        
+        container.appendChild(player);
+
+        // Load the local SWF
+        await player.load({
+          url: "animator_vs_animation_game_special_edition.swf",
+          // Original size was 650x500
+          // Ruffle will scale it
+        });
+
+        // Hide loading after a short delay
+        setTimeout(() => {
+          loading.classList.add("hidden");
+        }, 800);
+
+      } catch (err) {
+        loading.innerHTML = `
+          <p style="color:#e94560;font-size:16px;">Erro ao carregar o jogo</p>
+          <p style="margin-top:12px;font-size:13px;max-width:280px;text-align:center;">
+            ${err.message || err}
+          </p>
+          <p style="margin-top:16px;font-size:12px;opacity:0.7;">
+            Certifique-se de que o arquivo .swf está na mesma pasta do HTML.
+          </p>
+        `;
+        console.error(err);
+      }
+    }
+
+    // Fullscreen
+    document.getElementById("btn-fullscreen").addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (e) {
+        // Fallback for iOS / older browsers
+        alert("Tela cheia não suportada neste navegador. Gire o celular para modo paisagem.");
+      }
+    });
+
+    // Reload
+    document.getElementById("btn-reload").addEventListener("click", () => {
+      if (player) {
+        player.remove();
+        player = null;
+      }
+      loading.classList.remove("hidden");
+      loading.innerHTML = `
+        <div class="spinner"></div>
+        <p>Reiniciando...</p>
+      `;
+      setTimeout(loadGame, 300);
+    });
+
+    // Start when Ruffle is ready
+    window.addEventListener("load", () => {
+      // Small delay to ensure Ruffle is fully initialized
+      setTimeout(loadGame, 100);
+    });
+
+    // Prevent default touch behaviors that interfere with the game
+    document.addEventListener("gesturestart", e => e.preventDefault());
+    document.addEventListener("gesturechange", e => e.preventDefault());
+  </script>
+</body>
+</html>
